@@ -1,0 +1,68 @@
+// schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  name              String?
+  stripeCustomerId  String?   @unique
+  createdAt         DateTime  @default(now())
+  
+  // Relations
+  clients           Client[]
+  invoices          Invoice[]
+}
+
+model Client {
+  id          String   @id @default(cuid())
+  userId      String   // Foreign Key
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  email       String
+  address     String?
+  createdAt   DateTime @default(now())
+  
+  invoices    Invoice[]
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  userId        String        // Foreign Key
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId      String        // Foreign Key
+  client        Client        @relation(fields: [clientId], references: [id])
+  
+  invoiceNumber String        @unique
+  amount        Float
+  status        InvoiceStatus @default(DRAFT) // DRAFT, PENDING, PAID, OVERDUE
+  dueDate       DateTime
+  notes         String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  
+  items         InvoiceItem[]
+}
+
+model InvoiceItem {
+  id          String  @id @default(cuid())
+  invoiceId   String  // Foreign Key
+  invoice     Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  
+  description String
+  quantity    Int
+  unitPrice   Float
+}
+
+enum InvoiceStatus {
+  DRAFT
+  PENDING
+  PAID
+  OVERDUE
+}
